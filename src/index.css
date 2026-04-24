@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Inter", sans-serif;
+  
+  --color-brand: #2563eb;
+  --color-bg-base: #F9FAFB;
+  --color-border-subtle: #e2e8f0;
+  --color-card-bg: #ffffff;
+}
+
+@layer base {
+  body {
+    @apply font-sans text-slate-900 bg-bg-base antialiased;
+  }
+}

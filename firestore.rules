@@ -1,0 +1,98 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['email', 'emailVerified', 'updatedAt']) 
+        && data.keys().size() == 3
+        && data.email is string && data.email.size() <= 256
+        && data.emailVerified is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidScan(data) {
+      return data.keys().hasAll(['url', 'score', 'status', 'time', 'date', 'updatedAt', 'ownerId'])
+        && data.keys().size() == 7
+        && data.url is string && data.url.size() <= 2048
+        && data.score is string && data.score.size() <= 3
+        && data.status in ['Phishing', 'Safe', 'Neutral']
+        && data.time is string && data.time.size() <= 32
+        && data.date is string && data.date.size() <= 32
+        && data.updatedAt == request.time
+        && data.ownerId == request.auth.uid;
+    }
+
+    function isValidTrustedDomain(data) {
+      return data.keys().hasAll(['domain', 'date', 'trust', 'updatedAt', 'ownerId'])
+        && data.keys().size() == 5
+        && data.domain is string && data.domain.size() <= 256
+        && data.date is string && data.date.size() <= 32
+        && data.trust is string && data.trust.size() <= 32
+        && data.updatedAt == request.time
+        && data.ownerId == request.auth.uid;
+    }
+
+    // --- Routes ---
+
+    match /users/{userId} {
+      match /private/info {
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidUserPrivate(incoming());
+        allow update: if isOwner(userId) && isValidUserPrivate(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['emailVerified', 'updatedAt']);
+      }
+
+      match /scans/{scanId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(scanId);
+        allow create: if isOwner(userId) && isValidId(scanId) && isValidScan(incoming());
+        allow delete: if isOwner(userId) && isValidId(scanId);
+      }
+
+      match /trusted_domains/{domainId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(domainId);
+        allow create: if isOwner(userId) && isValidId(domainId) && isValidTrustedDomain(incoming());
+        allow update: if isOwner(userId) && isValidId(domainId) && isValidTrustedDomain(incoming())
+          && incoming().diff(existing()).affectedKeys().hasOnly(['trust', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(domainId);
+      }
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "UserPrivate": {
+      "title": "User Private Info",
+      "description": "Sensitive user information",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "emailVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "emailVerified", "updatedAt"]
+    },
+    "Scan": {
+      "title": "URL Scan Result",
+      "description": "Individual URL analysis record",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "score": { "type": "string" },
+        "status": { "type": "string", "enum": ["Phishing", "Safe", "Neutral"] },
+        "time": { "type": "string" },
+        "date": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["url", "score", "status", "time", "date", "updatedAt", "ownerId"]
+    },
+    "TrustedDomain": {
+      "title": "Trusted Domain",
+      "description": "User-defined allowlist domain",
+      "type": "object",
+      "properties": {
+        "domain": { "type": "string" },
+        "date": { "type": "string" },
+        "trust": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "ownerId": { "type": "string" }
+      },
+      "required": ["domain", "date", "trust", "updatedAt", "ownerId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/info": {
+      "schema": "UserPrivate",
+      "description": "Private user profile data"
+    },
+    "/users/{userId}/scans/{scanId}": {
+      "schema": "Scan",
+      "description": "User's scan history"
+    },
+    "/users/{userId}/trusted_domains/{domainId}": {
+      "schema": "TrustedDomain",
+      "description": "User's trusted domains"
+    }
+  }
+}
